@@ -1,4 +1,3 @@
-
 name: Build Android APK
 
 on:
@@ -30,7 +29,7 @@ jobs:
         run: |
           unzip -o AutoRedialAndroid_Project.zip -d android-project
 
-      - name: Fix Java and Kotlin versions
+      - name: Fix Gradle config and dependencies
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -38,7 +37,8 @@ jobs:
           p = Path("android-project/app/build.gradle.kts")
           s = p.read_text()
 
-          addition = """
+          if "compileOptions" not in s:
+              addition = """
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
                   targetCompatibility = JavaVersion.VERSION_17
@@ -48,10 +48,24 @@ jobs:
                   jvmTarget = "17"
               }
           """
+              s = s.replace("android {", "android {" + addition, 1)
 
-          s = s.replace("android {", "android {" + addition, 1)
+          if "androidx.core:core-ktx" not in s:
+              if "dependencies {" in s:
+                  s = s.replace(
+                      "dependencies {",
+                      'dependencies {\n    implementation("androidx.core:core-ktx:1.13.1")',
+                      1,
+                  )
+              else:
+                  s += '\ndependencies {\n    implementation("androidx.core:core-ktx:1.13.1")\n}\n'
+
           p.write_text(s)
           PY
+
+      - name: Enable AndroidX
+        run: |
+          grep -q "android.useAndroidX=true" android-project/gradle.properties 2>/dev/null || echo "android.useAndroidX=true" >> android-project/gradle.properties
 
       - name: Build APK
         run: |
