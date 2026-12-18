@@ -1,26 +1,66 @@
-plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-}
 
-android {
-    namespace = "com.example.autoredial"
-    compileSdk = 35
+name: Build Android APK
 
-    defaultConfig {
-        applicationId = "com.example.autoredial"
-        minSdk = 26
-        targetSdk = 32
-        versionCode = 1
-        versionName = "1.0"
-    }
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '**'
 
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
+jobs:
+  build:
+    runs-on: ubuntu-latest
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract project
+        run: |
+          unzip -o AutoRedialAndroid_Project.zip -d android-project
+
+      - name: Fix Java and Kotlin versions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("android-project/app/build.gradle.kts")
+          s = p.read_text()
+
+          addition = """
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          """
+
+          s = s.replace("android {", "android {" + addition, 1)
+          p.write_text(s)
+          PY
+
+      - name: Build APK
+        run: |
+          cd android-project
+          gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Auto-Redial-APK
+          path: android-project/app/build/outputs/apk/debug/app-debug.apk
+          
