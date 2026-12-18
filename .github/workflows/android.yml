@@ -1,44 +1,26 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
 
-name: Build Android APK
+android {
+    namespace = "com.example.autoredial"
+    compileSdk = 35
 
-on:
-  workflow_dispatch:
-  push:
-    paths:
-      - 'AutoRedialAndroid_Project.zip'
-      - '.github/workflows/android.yml'
+    defaultConfig {
+        applicationId = "com.example.autoredial"
+        minSdk = 26
+        targetSdk = 32
+        versionCode = 1
+        versionName = "1.0"
+    }
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
-      - name: Extract project
-        run: |
-          unzip -o AutoRedialAndroid_Project.zip -d android-project
-
-      - name: Build APK
-        run: |
-          cd android-project
-          gradle assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Auto-Redial-APK
-          path: android-project/app/build/outputs/apk/debug/app-debug.apk
-          
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
